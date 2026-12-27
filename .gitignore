@@ -53,3 +53,8 @@ dkms.conf
 
 # debug information files
 *.dwo
+
+# Build files
+build/
+.cache/
+compile_commands.json
