@@ -300,7 +300,7 @@ static void publish_length(struct ap_engine *e) {
 	if (!e->cur)
 		return;
 	atomic_store(&e->len, ap_deck_duration(e->cur));
-	atomic_store(&e->len_serial, ap_deck_serial(e->cur));
+	atomic_store(&e->len_serial, e->last_serial);
 }
 
 static void drop_others(struct ap_engine *e) {
