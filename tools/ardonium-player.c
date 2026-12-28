@@ -29,7 +29,7 @@ static int ended;             // the current song is over
 static double volume = 1;
 
 static int pipefd[2];         // engine events, delivered to the main loop
-static _Atomic int quit;
+static int running = 1;
 static struct termios saved;
 static int raw;
 
@@ -71,6 +71,78 @@ static void play(void) {
 	ap_engine_set_playing(engine, playing);
 }
 
+static void apply(void) {
+	fx.speed = fmin(fmax(fx.speed, AP_SPEED_MIN), AP_SPEED_MAX);
+	fx.reverb = fmin(fmax(fx.reverb, 0), 1);
+	if (tape)
+		fx.pitch = 12 * log2(fx.speed);
+	fx.pitch = fmin(fmax(fx.pitch, AP_PITCH_MIN), AP_PITCH_MAX);
+	ap_engine_set_fx(engine, serial, &fx);
+	if (next_serial)
+		ap_engine_set_fx(engine, next_serial, &fx);
+}
+
+static void seek(double sec) {
+	sec = fmax(sec, 0);
+	ap_engine_seek(engine, serial, sec);
+}
+
+static void key(char c) {
+	double pos = ap_engine_position(engine, serial);
+
+	switch (c) {
+	case ' ':
+		playing = !playing;
+		ap_engine_set_playing(engine, playing);
+		break;
+	case 'h':
+		if (ap_queue_prev(&queue))
+			play();
+		break;
+	case 'l':
+		if (ap_queue_next(&queue))
+			play();
+		break;
+	case 's':
+		fx.speed -= 0.01;
+		apply();
+		break;
+	case 'S':
+		fx.speed += 0.01;
+		apply();
+		break;
+	case 'p':
+		fx.pitch -= 0.5;
+		apply();
+		break;
+	case 'P':
+		fx.pitch += 0.5;
+		apply();
+		break;
+	case 'r':
+		fx.reverb -= 0.05;
+		apply();
+		break;
+	case 'R':
+		fx.reverb += 0.05;
+		apply();
+		break;
+	case 't':
+		tape = !tape;
+		apply();
+		break;
+	case 'j':
+		seek(pos - 5);
+		break;
+	case 'k':
+		seek(pos + 5);
+		break;
+	case 'q':
+		running = 0;
+		break;
+	}
+}
+
 static void show_status(void) {
 	int pos = (int)ap_engine_position(engine, serial);
 	int len = (int)ap_engine_duration(engine, serial);
@@ -81,22 +153,27 @@ static void show_status(void) {
 	fflush(stdout);
 }
 
+static int usage(void) {
+	fprintf(stderr,
+		"usage: ardonium-player [options] file...\n"
+		"  -s N  speed, 1 = as recorded     -r N  reverb, 0..1\n"
+		"  -p N  pitch in semitones         -d N  reverb time in seconds\n"
+		"  -t    pitch follows speed        -x N  crossfade in seconds\n"
+		"keys: space pause, h/l previous/next song, j/k seek, s/S speed,\n"
+		"      p/P pitch, r/R reverb, t link pitch to speed, q quit\n");
+	return 2;
+}
+
 int main(int argc, char **argv) {
 	struct ap_output *out;
 	struct pollfd fds[2];
-	int running = 1;
 	int status = 0;
 
-	if (argc < 2) {
-		fprintf(stderr, "usage: ardonium-player file\n");
-		return 2;
-	}
+	if (argc < 2)
+		return usage();
 
 	ap_queue_init(&queue);    // initialize the queue
 	if (ap_queue_add(&queue, argv[1]) < 0 || pipe(pipefd) < 0)
-		return 1;
-
-	if (pipe(pipefd))
 		return 1;
 
 	engine = ap_engine_new(on_event, NULL);
@@ -123,9 +200,10 @@ int main(int argc, char **argv) {
 			continue;
 		}
 
-		if (fds[1].revents & POLLIN) {
-			// TODO: the keys
-			if (read(STDIN_FILENO, &c, 1) <= 0)
+		if (fds[1].revents) {
+			if (read(STDIN_FILENO, &c, 1) == 1)
+				key(c);
+			else
 				fds[1].fd = -1;
 		}
 		if (fds[0].revents & POLLIN && read(pipefd[0], &n, sizeof(n)) == sizeof(n)) {
