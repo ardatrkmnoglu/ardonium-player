@@ -1,2 +1,88 @@
-# ardonium-player
-Audio player for Linux with speed, pitch and reverb control
+# Ardonium Audio Player
+
+An audio player for Linux, written in C. You can change the speed and pitch of a
+song independently, add reverb, and play songs back to back without a gap or with
+a crossfade.
+
+**TODO:**
+- a GNOME interface with a sound panel
+- playlists and a music library
+- DJ-style mixing between any two songs
+
+## Build
+
+On Ubuntu 26.04:
+
+```sh
+sudo apt install build-essential meson pkg-config \
+  libavformat-dev libavcodec-dev libavutil-dev libswresample-dev \
+  librubberband-dev libpipewire-0.3-dev \
+  libglib2.0-dev
+
+meson setup build
+ninja -C build
+```
+
+Without `libglib2.0-dev` the player still builds, but media keys and `playerctl`
+won't work.
+
+## Usage
+
+```sh
+./build/ardonium-player song.mp3
+./build/ardonium-player -s 0.85 -t -r 0.4 song.mp3    # slowed + reverb
+./build/ardonium-player -x 6 one.flac two.flac        # 6 second crossfade
+```
+
+| Option | Meaning |
+| --- | --- |
+| `-s N` | speed, 1 = as recorded |
+| `-p N` | pitch in semitones |
+| `-t` | pitch follows speed, like slowing down a record |
+| `-r N` | reverb, 0 to 1 |
+| `-d N` | reverb time in seconds |
+| `-x N` | crossfade in seconds |
+
+| Key | Action |
+| --- | --- |
+| `Space` | pause |
+| `h` / `l` | previous / next song |
+| `j` / `k` | seek 5 seconds back / forward |
+| `s` / `S` | slower / faster |
+| `p` / `P` | pitch down / up |
+| `r` / `R` | less / more reverb |
+| `t` | link pitch to speed |
+| `q` | quit |
+
+The player appears in the GNOME media controls, reacts to media keys and works with
+`playerctl`:
+
+```sh
+playerctl -p ardonium-player play-pause
+```
+
+## How it works
+
+```
+file -> decoder -> speed and pitch -> reverb -> mixer -> limiter -> PipeWire
+        FFmpeg     Rubber Band
+```
+
+Each song runs on its own deck, so two songs can overlap with different settings.
+The engine lives in `src/engine` and doesn't depend on any GUI toolkit;
+`src/engine/engine.h` is the place to start reading.
+
+## Tests
+
+```sh
+meson test -C build
+```
+
+The tests measure pitch, tempo, reverb decay, song transitions and seeking, and check
+the queue and the media controls. The file format test needs the `ffmpeg` program and
+is skipped without it.
+
+## License
+
+GPL-3.0-or-later
+
