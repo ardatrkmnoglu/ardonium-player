@@ -7,7 +7,6 @@ project('ardonium-player', 'c',
 
 add_project_arguments('-D_GNU_SOURCE', '-Wshadow', '-Wno-missing-field-initializers', language: 'c')
 
-fs = import('fs')
 m = meson.get_compiler('c').find_library('m')
 threads = dependency('threads')
 ffmpeg = [
@@ -40,14 +39,24 @@ engine_dep = declare_dependency(
 library = static_library('ardonium-library', 'src/library/music_queue.c')
 library_dep = declare_dependency(link_with: library, include_directories: src)
 
-# built as soon as the file is there
-if fs.exists('tools/ardonium-player.c')
-  executable('ardonium-player', 'tools/ardonium-player.c',
-    dependencies: [engine_dep, library_dep], install: true)
-endif
+# media keys, playerctl and the media controls of the desktop
+gio = dependency('gio-2.0', required: false)
+mpris = static_library('ardonium-mpris',
+  gio.found() ? 'src/mpris/mpris.c' : 'src/mpris/mpris-none.c',
+  dependencies: [gio, m],
+)
+mpris_dep = declare_dependency(link_with: mpris, include_directories: src)
+
+executable('ardonium-player', 'tools/ardonium-player.c',
+  dependencies: [engine_dep, library_dep, mpris_dep], install: true)
 
 test('queue', executable('queue-test', 'tests/queue-test.c', dependencies: library_dep))
 test('engine', executable('engine-test', 'tests/engine-test.c', dependencies: engine_dep),
   timeout: 180)
 test('formats', executable('format-test', 'tests/format-test.c', dependencies: engine_dep),
   timeout: 180)
+if gio.found()
+  # on a bus of its own, so it cannot meet a player that is really running
+  test('mpris', executable('mpris-test', 'tests/mpris-test.c',
+    dependencies: [gio, mpris_dep]))
+endif
