@@ -1,8 +1,5 @@
-/* SPDX-License-Identifier: GPL-3.0-or-later */
-/*
- * Talks to src/mpris the way playerctl and the desktop do, on a bus of its own.
- * Skipped (exit code 77) if there is no dbus-daemon.
- */
+// Talks to src/mpris the way playerctl and the desktop do, on a bus of its own.
+// Skipped (exit code 77) if there is no dbus-daemon.
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -30,62 +27,52 @@ static int failures;
 static GString *asked;
 static double position = 10;
 
-static void do_play(void *user)
-{
+static void do_play(void *user) {
 	(void)user;
 	g_string_append(asked, "play ");
 }
 
-static void do_pause(void *user)
-{
+static void do_pause(void *user) {
 	(void)user;
 	g_string_append(asked, "pause ");
 }
 
-static void do_next(void *user)
-{
+static void do_next(void *user) {
 	(void)user;
 	g_string_append(asked, "next ");
 }
 
-static void do_previous(void *user)
-{
+static void do_previous(void *user) {
 	(void)user;
 	g_string_append(asked, "previous ");
 }
 
-static void do_seek(void *user, double sec)
-{
+static void do_seek(void *user, double sec) {
 	(void)user;
 	g_string_append_printf(asked, "seek:%.1f ", sec);
 }
 
-static double get_position(void *user)
-{
+static double get_position(void *user) {
 	(void)user;
 	return position;
 }
 
-static void do_volume(void *user, double v)
-{
+static void do_volume(void *user, double v) {
 	(void)user;
 	g_string_append_printf(asked, "volume:%.2f ", v);
 }
 
-static void do_rate(void *user, double v)
-{
+static void do_rate(void *user, double v) {
 	(void)user;
 	g_string_append_printf(asked, "rate:%.2f ", v);
 }
 
-static void do_open(void *user, const char *uri)
-{
+static void do_open(void *user, const char *uri) {
 	(void)user;
 	g_string_append_printf(asked, "open:%s ", uri);
 }
 
-static void do_quit(void *user)
-{
+static void do_quit(void *user) {
 	(void)user;
 	g_string_append(asked, "quit ");
 }
@@ -105,8 +92,7 @@ static const struct ap_mpris_info info = {
 
 static GDBusConnection *client;
 
-static void got_reply(GObject *source, GAsyncResult *result, gpointer data)
-{
+static void got_reply(GObject *source, GAsyncResult *result, gpointer data) {
 	GVariant **reply = data;
 	g_autoptr(GError) err = NULL;
 
@@ -117,8 +103,7 @@ static void got_reply(GObject *source, GAsyncResult *result, gpointer data)
 
 /* The player answers from this same thread, so the loop has to run meanwhile. */
 static GVariant *call_name(const char *name, const char *iface, const char *method,
-			   GVariant *args)
-{
+			   GVariant *args) {
 	GVariant *reply = NULL;
 
 	g_dbus_connection_call(client, name, "/org/mpris/MediaPlayer2", iface,
@@ -130,8 +115,7 @@ static GVariant *call_name(const char *name, const char *iface, const char *meth
 }
 
 /* Calls a method and compares what the player was asked to do. */
-static int asks(const char *method, GVariant *args, const char *want)
-{
+static int asks(const char *method, GVariant *args, const char *want) {
 	g_autoptr(GVariant) reply = NULL;
 
 	g_string_truncate(asked, 0);
@@ -143,8 +127,7 @@ static int asks(const char *method, GVariant *args, const char *want)
 	return 0;
 }
 
-static GVariant *get(const char *iface, const char *prop)
-{
+static GVariant *get(const char *iface, const char *prop) {
 	g_autoptr(GVariant) reply = call_name(NAME,
 		"org.freedesktop.DBus.Properties", "Get",
 		g_variant_new("(ss)", iface, prop));
@@ -155,22 +138,19 @@ static GVariant *get(const char *iface, const char *prop)
 	return v;
 }
 
-static int is_bool(const char *prop, gboolean want)
-{
+static int is_bool(const char *prop, gboolean want) {
 	g_autoptr(GVariant) v = get(PLAYER, prop);
 
 	return v && g_variant_get_boolean(v) == want;
 }
 
-static int status_is(const char *want)
-{
+static int status_is(const char *want) {
 	g_autoptr(GVariant) v = get(PLAYER, "PlaybackStatus");
 
 	return v && !strcmp(g_variant_get_string(v, NULL), want);
 }
 
-static int set(const char *prop, double x, const char *want)
-{
+static int set(const char *prop, double x, const char *want) {
 	g_autoptr(GVariant) reply = NULL;
 
 	g_string_truncate(asked, 0);
@@ -185,8 +165,7 @@ static gint64 last_seeked;
 
 static void on_signal(GDBusConnection *bus, const char *sender, const char *path,
 		      const char *iface, const char *name, GVariant *args,
-		      gpointer data)
-{
+		      gpointer data) {
 	(void)bus;
 	(void)sender;
 	(void)path;
@@ -202,13 +181,11 @@ static void on_signal(GDBusConnection *bus, const char *sender, const char *path
 }
 
 /* A round trip: everything sent before it has arrived afterwards. */
-static void settle(void)
-{
+static void settle(void) {
 	g_autoptr(GVariant) v = get(PLAYER, "Rate");
 }
 
-static int wait_for_name(const char *name)
-{
+static int wait_for_name(const char *name) {
 	gint64 until = g_get_monotonic_time() + WAIT_US;
 
 	while (g_get_monotonic_time() < until) {
@@ -231,8 +208,7 @@ static int wait_for_name(const char *name)
 
 /* ---- tests ------------------------------------------------------------- */
 
-static void test_empty(void)
-{
+static void test_empty(void) {
 	g_autoptr(GVariant) identity = get("org.mpris.MediaPlayer2", "Identity");
 	g_autoptr(GVariant) entry = get("org.mpris.MediaPlayer2", "DesktopEntry");
 
@@ -247,8 +223,7 @@ static void test_empty(void)
 	      "buttons do nothing");
 }
 
-static void test_song(struct ap_mpris *m, struct ap_mpris_state *st)
-{
+static void test_song(struct ap_mpris *m, struct ap_mpris_state *st) {
 	g_autoptr(GVariant) meta = NULL, pos = NULL;
 	const char *title = NULL, *id = NULL;
 	gint64 length = 0;
@@ -296,13 +271,11 @@ static void test_song(struct ap_mpris *m, struct ap_mpris_state *st)
 	ap_mpris_update(m, st);
 }
 
-static GVariant *to(const char *id, double sec)
-{
+static GVariant *to(const char *id, double sec) {
 	return g_variant_new("(ox)", id, (gint64)(sec * G_USEC_PER_SEC));
 }
 
-static void test_buttons(struct ap_mpris *m, struct ap_mpris_state *st)
-{
+static void test_buttons(struct ap_mpris *m, struct ap_mpris_state *st) {
 	const char *song = "/io/github/ardatrkmnoglu/ArdoniumPlayer/track/7";
 	const char *old = "/io/github/ardatrkmnoglu/ArdoniumPlayer/track/6";
 
@@ -339,8 +312,7 @@ static void test_buttons(struct ap_mpris *m, struct ap_mpris_state *st)
 }
 
 /* Another process, because each one has its own connection to the bus. */
-static G_NORETURN void second_player(void)
-{
+static G_NORETURN void second_player(void) {
 	struct ap_mpris *m = ap_mpris_new(&info, &ops, NULL);
 
 	(void)m;
@@ -348,8 +320,7 @@ static G_NORETURN void second_player(void)
 		g_main_context_iteration(NULL, TRUE);
 }
 
-static void test_second(const char *self)
-{
+static void test_second(const char *self) {
 	g_autoptr(GSubprocess) other = g_subprocess_new(G_SUBPROCESS_FLAGS_NONE,
 							NULL, self, "second", NULL);
 	g_autofree char *name = NULL;
@@ -362,8 +333,7 @@ static void test_second(const char *self)
 	g_subprocess_wait(other, NULL, NULL);
 }
 
-int main(int argc, char **argv)
-{
+int main(int argc, char **argv) {
 	g_autoptr(GTestDBus) bus = NULL;
 	g_autofree char *daemon = g_find_program_in_path("dbus-daemon");
 	struct ap_mpris_state st = { .rate = 1, .volume = 1 };

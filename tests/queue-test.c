@@ -14,14 +14,12 @@ static int failures;
 } while (0)
 
 /* want NULL: there must be no song */
-static int is(const char *path, const char *want)
-{
+static int is(const char *path, const char *want) {
 	return want ? path && !strcmp(path, want) : !path;
 }
 
 /* A queue of the songs "a", "b", "c", ... with song number current on. */
-static struct ap_queue make(int n, int current)
-{
+static struct ap_queue make(int n, int current) {
 	struct ap_queue q;
 
 	ap_queue_init(&q);
@@ -35,8 +33,7 @@ static struct ap_queue make(int n, int current)
 	return q;
 }
 
-static void test_empty(void)
-{
+static void test_empty(void) {
 	struct ap_queue q = make(0, 0);
 
 	printf("empty\n");
@@ -52,8 +49,7 @@ static void test_empty(void)
 	CHECK(q.count == 0, "clearing twice is fine");
 }
 
-static void test_moving(void)
-{
+static void test_moving(void) {
 	struct ap_queue q = make(1, 0);
 
 	printf("moving\n");
@@ -75,8 +71,7 @@ static void test_moving(void)
 	ap_queue_clear(&q);
 }
 
-static void test_adding(void)
-{
+static void test_adding(void) {
 	struct ap_queue q = make(0, 0);
 	char name[16] = "";
 	int good = 1;
@@ -99,8 +94,7 @@ static void test_adding(void)
 	ap_queue_clear(&q);
 }
 
-static void test_removing(void)
-{
+static void test_removing(void) {
 	static const struct {
 		int n, current, remove;
 		const char *want, *next, *what;
@@ -125,8 +119,7 @@ static void test_removing(void)
 	}
 }
 
-int main(void)
-{
+int main(void) {
 	test_empty();
 	test_moving();
 	test_adding();

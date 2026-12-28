@@ -20,8 +20,7 @@ static int failures;
 
 /* Offset at which got matches the reference best, around frame `at`. */
 static int find_lag(const float *ref, const float *got, int at, int range,
-		    double *quality)
-{
+		    double *quality) {
 	double best = -2, eg = 0;
 	int lag = 0;
 
@@ -47,8 +46,7 @@ static int find_lag(const float *ref, const float *got, int at, int range,
 }
 
 static void check(const char *dir, const char *file, const char *args, int tol,
-		  double max_db)
-{
+		  double max_db) {
 	static float l[LEN * 2], r[LEN * 2];
 	char cmd[1024], path[256], err[256] = "";
 	struct ap_decoder *d;
@@ -97,8 +95,7 @@ static void check(const char *dir, const char *file, const char *args, int tol,
 	ap_decoder_close(d);
 }
 
-int main(void)
-{
+int main(void) {
 	char dir[] = "/tmp/ardonium-formats-XXXXXX", path[128], cmd[128];
 	float s = 0, s2 = 0;
 	FILE *f;
