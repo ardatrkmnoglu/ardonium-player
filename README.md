@@ -82,6 +82,12 @@ The tests measure pitch, tempo, reverb decay, song transitions and seeking, and 
 the queue and the media controls. The file format test needs the `ffmpeg` program and
 is skipped without it.
 
+## Acknowledgement
+
+The audio engine (mostly), tests, and build files are built with the help of Claude.
+The rest: the whole audio player CLI (`ardonium-player`), queue and a part of the audio engine is my own work.
+I will also build the stuff in TODO part on my own.
+
 ## License
 
 GPL-3.0-or-later
