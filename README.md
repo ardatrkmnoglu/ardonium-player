@@ -26,13 +26,23 @@ ninja -C build
 Without `libglib2.0-dev` the player still builds, but media keys and `playerctl`
 won't work.
 
+## Install
+
+```sh
+./user-install.sh    # only for the current user
+./install.sh         # for all users, asks for your password
+./update.sh          # get the newest version from GitHub and install
+./uninstall.sh       # remove the player
+```
 ## Usage
 
 ```sh
-./build/ardonium-player song.mp3
-./build/ardonium-player -s 0.85 -t -r 0.4 song.mp3    # slowed + reverb
-./build/ardonium-player -x 6 one.flac two.flac        # 6 second crossfade
+ardonium-player song.mp3
+ardonium-player -s 0.85 -t -r 0.4 song.mp3        # slowed + reverb
+ardonium-player -s 0.85 -p -1.8 -r 0.2 song.mp3   # independent speed and pitch setting
+ardonium-player -x 6 one.flac two.flac            # 6 second crossfade
 ```
+*In build + no installation case, use `./build/ardonium-player` inside the root of the repository.*
 
 | Option | Meaning |
 | --- | --- |
@@ -53,6 +63,7 @@ won't work.
 | `r` / `R` | less / more reverb |
 | `t` | link pitch to speed |
 | `q` | quit |
+| `1-2-3-...-9-0` | navigate through the song |
 
 The player appears in the GNOME media controls, reacts to media keys and works with
 `playerctl`:
