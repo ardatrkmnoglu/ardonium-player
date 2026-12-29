@@ -138,6 +138,7 @@ static void seek(double sec) {
 
 static void key(char c) {
 	double pos = ap_engine_position(engine, serial);
+	int part;
 
 	switch (c) {
 	case ' ':
@@ -187,6 +188,10 @@ static void key(char c) {
 		break;
 	case 'q':
 		running = 0;
+		break;
+	case '0' ... '9':
+		part = (c - '0' + 9) % 10;
+		seek(ap_engine_duration(engine, serial) * part / 10);
 		break;
 	}
 }
